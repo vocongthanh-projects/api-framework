@@ -19,12 +19,13 @@ API consumer (Java/Maven)
 src/test/java/<package_root>/
 ├── auth/ base/ config/ data/ runtime/           # consumer infrastructure
 ├── portals/<portal>/
-│   ├── shared/model/                            # stable contracts shared inside this portal
+│   ├── contracts/<domain>/model/                # portal contracts without a service owner
 │   └── modules/<module>/
 │       ├── client/<service>/                    # API clients by service boundary
-│       ├── model/<service>/                     # request/response contracts by service
+│       ├── model/<service>/                     # request/response contracts owned by service
 │       └── tests/                               # feature suites
-├── shared/<service>/{client,model}/             # true cross-portal API contracts/adapters
+├── services/<service>/{client,model}/            # service owner used across portals
+├── contracts/<domain>/model/                    # neutral contract without a service owner
 └── workflows/<workflow>/tests/                  # cross-module/portal scenarios
 
 Appium consumer (Java/Maven)

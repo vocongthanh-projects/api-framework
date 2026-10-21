@@ -25,7 +25,7 @@ Quy tắc bắt buộc cho cả Kỹ sư kiểm thử và Trợ lý AI khi phát
   - Client chỉ điều phối request/response của API domain qua `ApiClient`; không đặt assertion, kịch bản test hoặc logic của Test Suite vào client.
 - **Model thuộc về ranh giới API sở hữu contract**:
   - Request/response DTO của phân hệ phải nằm trong model package do phân hệ đó quản lý. **CẤM** phân hệ này import DTO từ phân hệ độc lập khác (ví dụ `cbkc_internal` import `ExternalReflectionDetail` từ `cbkc_external`).
-  - Nếu nhiều phân hệ thực sự dùng chung một contract ổn định, đặt DTO dùng chung trong package/module trung lập như `shared.model`; không để một phân hệ làm chủ DTO của phân hệ còn lại. Chỉ chia sẻ sau khi xác nhận schema và ngữ nghĩa giống nhau.
+  - DTO thuộc service nằm trong package model của service owner; nơi dùng khác import từ owner. Service dùng xuyên portal có owner riêng tại `services/<service>/{client,model}/`. Contract cấp portal hoặc trung lập không thuộc service riêng đặt trong `contracts/<domain>/`. Không tạo `shared.model` chỉ vì có nhiều nơi import.
   - Khi tách client, chuyển các DTO liên quan, response envelope và kiểu lồng nhau cần thiết cùng ranh giới; không để lại import chéo gián tiếp.
 - **Quan hệ giữa Client và Test Suite**:
   - Các suite của feature kiểm tra hành vi smoke, data-driven và CRUD/lifecycle bằng Domain Client tương ứng thay vì tự dựng request lặp lại.
@@ -35,7 +35,7 @@ Quy tắc bắt buộc cho cả Kỹ sư kiểm thử và Trợ lý AI khi phát
   - `portal` là một domain/hệ thống sản phẩm độc lập; `module` là nhóm chức năng/tab bên trong portal; `service` là nhóm endpoint cùng trách nhiệm trong module. HTTP verbs là thao tác trong client, không tạo package/client riêng theo verb.
   - Service client và model có package con cùng tên service. Nếu module chỉ có một service, vẫn giữ package service để nhất quán.
   - Workflow xuyên nhiều module/portal đặt tại `workflows/<workflow>/tests/`. Infrastructure consumer (`auth`, `base`, `config`, `data`, `runtime`) ở package gốc.
-  - Contract dùng chung giữa module trong portal đặt tại `portals/<portal>/shared/model/`; chỉ contract thật sự tương thích giữa portal đặt tại `shared/<service>/model/`.
+  - Contract cấp portal nhưng không thuộc service riêng đặt tại `portals/<portal>/contracts/<domain>/`; service dùng xuyên portal đặt dưới owner `services/<service>/{client,model}/`. Nơi dùng khác import từ owner.
   - Đây là package convention, không phải Maven module. Chỉ tạo Maven module/POM riêng khi cần boundary build, dependency hoặc release riêng.
 
 ---
@@ -154,13 +154,14 @@ src/test/java/<package_root>/
 ├── runtime/                      # runtime factories
 ├── portals/
 │   └── <portal>/
-│       ├── shared/model/         # contract chung ổn định giữa modules của portal
+│       ├── contracts/<domain>/model/ # contract portal không thuộc service riêng
 │       └── modules/
 │           └── <module>/
 │               ├── client/<service>/
 │               ├── model/<service>/
 │               └── tests/
-├── shared/<service>/             # client/model dùng chung thật sự giữa portals
+├── services/<service>/{client,model}/ # owner service dùng xuyên portal
+├── contracts/<domain>/model/    # contract trung lập không thuộc service riêng
 └── workflows/<workflow>/tests/   # kịch bản phối hợp nhiều module/portal
 
 src/test/resources/

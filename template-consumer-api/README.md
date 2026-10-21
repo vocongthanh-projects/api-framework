@@ -19,19 +19,20 @@ src/test/java/<package_root>/
 ├── auth/ config/ data/ runtime/ base/    # hạ tầng consumer
 ├── portals/
 │   └── <portal>/
-│       ├── shared/model/                # contract chung giữa modules trong portal
+│       ├── contracts/<domain>/model/     # contract cấp portal, không thuộc service riêng
 │       └── modules/
 │           └── <module>/
 │               ├── client/<service>/
-│               ├── model/<service>/
+│               ├── model/<service>/      # DTO do service này sở hữu
 │               └── tests/
-├── shared/<service>/                     # contract/client dùng chung giữa portals
-└── workflows/<workflow>/tests/          # kịch bản đi qua nhiều module/portal
+├── services/<service>/{client,model}/    # service owner dùng xuyên portal
+├── contracts/<domain>/model/             # contract trung lập, không thuộc service riêng
+└── workflows/<workflow>/tests/           # kịch bản đi qua nhiều module/portal
 ```
 
 Sample của template nằm ở `portals/sample/modules/items/`, trong đó client và model nằm dưới `client/items/` và `model/items/`. Thư viện Maven chỉ cung cấp API và tiện ích; cấu trúc source ban đầu được tạo bởi template/scaffold, còn rule đi kèm hướng dẫn cách mở rộng nhất quán. Glossary và layout các stack nằm trong [Consumer Source Layout](../docs/consumer-source-layout.md).
 
-Không tạo package `get/`, `create/`, `update/` hoặc một folder model toàn cục cho toàn bộ hệ thống. Tách DTO theo contract/ownership; GET/POST/PATCH/DELETE là thao tác trong service client.
+Không tạo package `get/`, `create/`, `update/` hoặc một folder model toàn cục cho toàn bộ hệ thống. DTO nằm ở service sở hữu contract; module khác import từ owner. Service dùng xuyên portal có package owner riêng; contract không thuộc service cụ thể có package `contracts/<domain>/` với phạm vi rõ. GET/POST/PATCH/DELETE là thao tác trong service client.
 ## Utilities kiểm thử dùng chung
 
 Các helper không gắn với sản phẩm đã nằm trong dependency `framework-fixtures`; không cần tạo thư mục `utils` rồi chép lại framework code vào consumer:
@@ -77,7 +78,7 @@ cd /path/to/framework-api
 
 Không nên đổi package bằng cách chỉ di chuyển thư mục `template` thủ công vì sẽ để lại các thư mục cha rỗng. Script có tùy chọn `--package-root` để đổi package và dọn namespace mẫu ngay khi khởi tạo. Nếu copy thủ công, hãy chuyển toàn bộ package root thay vì chỉ chuyển thư mục `template`.
 
-`AGENTS.md` ở root là điểm vào chung cho Codex, Claude Code và Antigravity; file này hướng dẫn AI đọc `.agents/AGENTS.md` và các quy chuẩn phù hợp trong `.agents/rules/`. Antigravity tự nạp các rule trong `.agents/rules/`. Template không cần cấu hình riêng cho Cursor hoặc GitHub Copilot.
+`AGENTS.md` ở root là điểm vào chung cho Claude Code, Codex và Antigravity; file này hướng dẫn AI đọc `.agents/AGENTS.md` và các quy chuẩn phù hợp trong `.agents/rules/`. Khi công cụ chưa tự nạp file, yêu cầu AI đọc `AGENTS.md` trước khi làm việc.
 
 4. Đổi groupId và artifactId trong pom.xml theo namespace của sản phẩm. Dùng `--package-root` khi scaffold để Java package khớp namespace dự án. Không đổi groupId/artifactId/version của các dependency framework `vn.ots.qc.api`.
 5. Kiểm tra remote và file trước khi commit:

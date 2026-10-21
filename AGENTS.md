@@ -14,3 +14,9 @@ This repository contains reusable API test automation infrastructure. Product en
 - A source push pipeline on GitLab 10 must stay lightweight: validate configuration and dependency metadata, then compile/package as configured. Do not add or trigger product/API test suites on that runner.
 - API suites run through the separately configured test infrastructure, such as an explicit manual or scheduled trigger. Do not assume the GitLab source runner has the required network access, services, data, or runtime environment.
 - Do not publish, deploy, push, or trigger remote pipelines unless the user explicitly asks for that action.
+
+<!-- workspace-ai-standard -->
+## Shared coding standard
+
+Follow `.agents/rules/ai-coding-standard.md` as the common baseline for Claude Code, Codex, and Antigravity. Also follow applicable project rules in `.agents/AGENTS.md`, `.agents/rules/`, and deeper `AGENTS.md` files.
+<!-- workspace-ai-standard -->

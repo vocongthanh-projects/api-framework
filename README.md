@@ -85,7 +85,7 @@ Tóm tắt:
 ./scripts/create-consumer-project.sh /path/to/new-api-test --package-root vn.ots.qc.api.newproject
 ~~~
 
-Template đã chứa `AGENTS.md` làm điểm vào chung cho Codex, Claude Code và Antigravity, cùng `.agents/` chứa quy chuẩn chi tiết. Các file hướng dẫn riêng cho Cursor và GitHub Copilot không còn được tạo.
+Template dùng `AGENTS.md` làm điểm vào chung cho Claude Code, Codex và Antigravity; `.agents/` chứa quy chuẩn chi tiết. Script scaffold sao chép bộ quy chuẩn chung này sang dự án mới.
 4. Đổi Maven coordinates của consumer; không đổi framework GAV nếu không có lý do.
 5. Cấu hình quyền đọc Maven package trong local Maven settings hoặc GitLab CI Job Token.
 6. Viết client, config và test nghiệp vụ trong consumer repository; giữ framework modules ở vai trò dependency.
@@ -179,7 +179,7 @@ Template có ví dụ CSV/TestNG DataProvider và SQL/JDBC tùy chọn, mặc đ
 
 ### Quy chuẩn cho trợ lý AI
 
-`AGENTS.md` ở root là điểm vào chung cho Codex, Claude Code và Antigravity; file này hướng dẫn AI đọc `.agents/AGENTS.md` và các quy chuẩn phù hợp trong `.agents/rules/`. Antigravity tự nạp các rule trong `.agents/rules/`; Cursor và GitHub Copilot không còn file cấu hình riêng trong template. Khi scaffold bằng script hoặc lệnh copy `template-consumer-api/.`, các file hướng dẫn này được giữ nguyên.
+`AGENTS.md` ở root là điểm vào chung cho Claude Code, Codex và Antigravity; file này hướng dẫn AI đọc `.agents/AGENTS.md` và các quy chuẩn phù hợp trong `.agents/rules/`. Khi scaffold bằng script hoặc lệnh copy `template-consumer-api/.`, bộ quy chuẩn chung này được giữ nguyên.
 
 Xem [configuration](docs/configuration.md), [architecture](docs/architecture.md), [test design](docs/test-design.md), [CI/CD](docs/ci-cd.md), [migration](docs/migration.md) và [quality audit](docs/quality-audit.md).
 
