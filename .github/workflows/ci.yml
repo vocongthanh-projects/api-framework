@@ -32,3 +32,29 @@ jobs:
           ./mvnw -B -ntp -Dstyle.color=never -DskipTests clean install
           cd template-consumer-api
           ./mvnw -B -ntp -Dstyle.color=never -DskipTests clean verify
+
+  notify:
+    needs:
+      - source-hygiene
+      - java-compile
+    if: always() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v4
+      - name: Send Telegram notification
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_GITHUB_PERSONAL }}
+          TELEGRAM_THREAD_ID: ${{ secrets.TELEGRAM_THREAD_GITHUB_PERSONAL }}
+          COMMIT_TITLE: ${{ github.event.head_commit.message }}
+          NEEDS_RESULTS: ${{ toJson(needs.*.result) }}
+        run: |
+          if echo "$NEEDS_RESULTS" | grep -q '"failure"'; then
+            export TELEGRAM_STATUS="FAILED"
+          elif echo "$NEEDS_RESULTS" | grep -q '"cancelled"'; then
+            export TELEGRAM_STATUS="CANCELLED"
+          else
+            export TELEGRAM_STATUS="SUCCESS"
+          fi
+          python3 scripts/notify_telegram.py

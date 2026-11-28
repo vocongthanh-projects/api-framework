@@ -1,4 +1,15 @@
-"""Send a consistently formatted GitLab pipeline result to Telegram."""
+#!/usr/bin/env python3
+"""Send a unified, international-standard CI/CD notification to Telegram.
+
+Supports both GitLab CI and GitHub Actions with an identical message layout:
+  <icon> CI <STATUS> · <repo> (<Platform>)
+  Branch: <branch>
+  Commit: <short-sha> — <commit subject>
+  Author: <actor>
+  Link: View pipeline
+"""
+
+from __future__ import annotations
 
 import html
 import json
@@ -7,53 +18,96 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+STATUS_MAP = {
+    "SUCCESS": ("✅", "CI PASSED"),
+    "PASSED": ("✅", "CI PASSED"),
+    "FAILED": ("❌", "CI FAILED"),
+    "FAILURE": ("❌", "CI FAILED"),
+    "CANCELLED": ("⚠️", "CI CANCELLED"),
+    "CANCELED": ("⚠️", "CI CANCELLED"),
+}
 
-def required(name: str) -> str:
-    value = os.getenv(name, "").strip()
-    if not value:
-        raise SystemExit(f"Missing required CI variable: {name}")
-    return value
+
+def resolve_context() -> dict[str, str]:
+    """Chuẩn hoá metadata CI giữa GitLab CI và GitHub Actions thành một định dạng duy nhất."""
+    if os.getenv("GITHUB_ACTIONS") == "true":
+        repo_full = os.getenv("GITHUB_REPOSITORY", "unknown")
+        project = repo_full.rsplit("/", 1)[-1]
+        branch = os.getenv("GITHUB_REF_NAME", "unknown")
+        commit_sha = os.getenv("GITHUB_SHA", "unknown")[:7]
+        commit_title = os.getenv("COMMIT_TITLE", "").strip().splitlines()[0] if os.getenv("COMMIT_TITLE") else ""
+        author = os.getenv("GITHUB_ACTOR", "unknown")
+        server = os.getenv("GITHUB_SERVER_URL", "https://github.com").rstrip("/")
+        run_id = os.getenv("GITHUB_RUN_ID", "")
+        url = f"{server}/{repo_full}/actions/runs/{run_id}" if run_id else ""
+        platform = "GitHub"
+    else:
+        project = os.getenv("CI_PROJECT_NAME", "unknown")
+        branch = os.getenv("CI_COMMIT_REF_NAME", "unknown")
+        commit_sha = os.getenv("CI_COMMIT_SHA", os.getenv("CI_COMMIT_SHORT_SHA", "unknown"))[:7]
+        commit_title = os.getenv("CI_COMMIT_TITLE", "").strip()
+        author = os.getenv("GITLAB_USER_LOGIN") or os.getenv("CI_COMMIT_AUTHOR", "unknown")
+        url = os.getenv("CI_PIPELINE_URL", "").strip()
+        platform = "GitLab"
+
+    raw_status = os.getenv("TELEGRAM_STATUS", "UNKNOWN").strip().upper()
+    icon, label = STATUS_MAP.get(raw_status, ("🔔", f"CI {raw_status}"))
+
+    return {
+        "icon": icon,
+        "label": label,
+        "platform": platform,
+        "project": project,
+        "branch": branch,
+        "commit_sha": commit_sha,
+        "commit_title": commit_title[:72],
+        "author": author,
+        "url": url,
+    }
 
 
 def main() -> None:
-    token = required("TELEGRAM_BOT_TOKEN")
-    chat_id = required("TELEGRAM_CHAT_ID")
-    thread_id = required("TELEGRAM_THREAD_ID")
-    status = os.getenv("TELEGRAM_STATUS", "UNKNOWN").strip().upper()
-    project = html.escape(os.getenv("CI_PROJECT_NAME", "framework-api"))
-    branch = html.escape(os.getenv("CI_COMMIT_REF_NAME", "unknown"))
-    commit = html.escape(os.getenv("CI_COMMIT_SHORT_SHA", "unknown"))
-    pipeline_url = os.getenv("CI_PIPELINE_URL", "").strip()
-    status_icon = "✅" if status == "SUCCESS" else "❌" if status == "FAILED" else "🔔"
-    details = (
-        f'<a href="{html.escape(pipeline_url, quote=True)}">Open pipeline</a>'
-        if pipeline_url
-        else "Pipeline URL unavailable"
+    token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+    chat_id = os.getenv("TELEGRAM_CHAT_ID", "").strip()
+    thread_id = os.getenv("TELEGRAM_THREAD_ID", "").strip()
+
+    if not token or not chat_id:
+        print("Telegram credentials not configured; skipping notification.")
+        return
+
+    ctx = resolve_context()
+    commit_line = f"<code>{html.escape(ctx['commit_sha'])}</code>"
+    if ctx["commit_title"]:
+        commit_line += f" — {html.escape(ctx['commit_title'])}"
+
+    link_html = (
+        f'<a href="{html.escape(ctx["url"], quote=True)}">View pipeline</a>'
+        if ctx["url"]
+        else "Unavailable"
     )
-    message = "\n".join(
-        [
-            f"{status_icon} <b>Framework CI/CD notification</b>",
-            f"Project: <code>{project}</code>",
-            "Platform: <b>GitLab</b>",
-            f"Status: <b>{html.escape(status)}</b>",
-            f"Ref: <code>{branch}</code>",
-            f"Commit: <code>{commit}</code>",
-            f"Details: {details}",
-        ]
-    )
-    payload = urllib.parse.urlencode(
-        {
-            "chat_id": chat_id,
-            "message_thread_id": thread_id,
-            "text": message,
-            "parse_mode": "HTML",
-            "disable_web_page_preview": "true",
-        }
-    ).encode("utf-8")
+
+    lines = [
+        f"{ctx['icon']} <b>{html.escape(ctx['label'])}</b> · <code>{html.escape(ctx['project'])}</code> ({ctx['platform']})",
+        f"<b>Branch:</b> <code>{html.escape(ctx['branch'])}</code>",
+        f"<b>Commit:</b> {commit_line}",
+        f"<b>Author:</b> <code>{html.escape(ctx['author'])}</code>",
+        f"<b>Link:</b> {link_html}",
+    ]
+
+    body: dict[str, object] = {
+        "chat_id": chat_id,
+        "text": "\n".join(lines),
+        "parse_mode": "HTML",
+        "disable_web_page_preview": True,
+    }
+    if thread_id:
+        body["message_thread_id"] = thread_id
+
+    payload = json.dumps(body).encode("utf-8")
     request = urllib.request.Request(
         f"https://api.telegram.org/bot{token}/sendMessage",
         data=payload,
-        headers={"Content-Type": "application/x-www-form-urlencoded"},
+        headers={"Content-Type": "application/json"},
         method="POST",
     )
     try:
