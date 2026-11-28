@@ -9,6 +9,11 @@ workflow:
 default:
   image: eclipse-temurin:17-jdk
   interruptible: true
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - stuck_or_timeout_failure
   cache:
     key:
       files:
