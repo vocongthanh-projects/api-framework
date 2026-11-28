@@ -57,7 +57,28 @@ Quy tắc bắt buộc cho cả Kỹ sư kiểm thử và Trợ lý AI khi phát
 - Với tìm kiếm, kiểm tra cả tổng số lượng và nội dung item khớp điều kiện theo contract. Với điều kiện không có kết quả, xác nhận response hợp lệ và count bằng 0.
 - Không viết nhiều expected value thay thế nhau (ví dụ business code `0` hoặc `200`) nếu contract không quy định cả hai.
 
-### 2.2 CẤM FALLBACK CHE LỖI HOẶC LÀM TEST PASS GIẢ
+### 2.2 Khẳng định tính nhất quán tuyệt đối giữa List View và Detail View (List vs Detail Status Inconsistency is 100% Bug)
+- **Thực tế kiểm thử**:
+  - Mọi thực thể nghiệp vụ (hồ sơ, sự vụ, đơn hàng, yêu cầu) luôn có trạng thái hiển thị ở cả **Danh sách (List API)** và **Chi tiết (Detail API)**.
+  - Trạng thái này (bao gồm cả mã trạng thái `status` và chuỗi hiển thị `statusText`) **BẮT BUỘC PHẢI GIỐNG NHAU 100%**.
+  - Nếu ngoài List hiển thị một trạng thái nhưng khi truy vấn Detail lại hiển thị một trạng thái khác (hoặc ngược lại do lỗi cache, query từ read-replica lệch, hay worker cập nhật không đồng thời), thì **100% ĐÓ LÀ BUG CỦA HỆ THỐNG/BACKEND**.
+- **Quy tắc kiểm thử**:
+  - Đây không phải kiểm tra phụ hay edge case, mà là **logic testcase nghiệp vụ cơ bản, bắt buộc phải có trong mọi luồng kiểm thử trạng thái**, tuyệt đối không được bỏ sót.
+  - Mọi kịch bản kiểm tra sau khi chuyển trạng thái (như `RECEIVED` -> `PROCESSING` -> `DONE`) hoặc kịch bản smoke/regression tra cứu chi tiết đều phải đối chiếu chéo giữa List View và Detail View.
+  - Khi phát hiện sai lệch: Bài test **BẮT BUỘC PHẢI FAIL** với thông điệp rõ ràng:
+    `[<Subsystem>] STATE INCONSISTENCY BUG DETECTED: Status in List view ('%s') does not match status in Detail view ('%s')`.
+    Tuyệt đối không bỏ qua hoặc uốn nắn assertion để test pass.
+
+### 2.3 Chủ Động Lên Tiếng Khi Phát Hiện Mâu Thuẫn Dữ Liệu Hoặc Luồng Nghiệp Vụ (Proactive Anomaly & Inconsistency Flagging)
+- **Yêu cầu đối với Trợ lý AI và Kỹ sư kiểm thử**:
+  - Khi phân tích dữ liệu nhận về từ API / Database hoặc quan sát payload request, nếu phát hiện bất kỳ sự mâu thuẫn nội tại hoặc phi lý nào giữa các trường dữ liệu (Data Inconsistency / Business Logic Conflict), AI **TUYỆT ĐỐI KHÔNG ĐƯỢC IM LẶNG** hay âm thầm uốn nắn kịch bản kiểm thử để che giấu lỗi.
+  - AI **BẮT BUỘC PHẢI LẬP TỨC LÊN TIẾNG**, thông báo rõ ràng cho User:
+    1. **Bản ghi vi phạm / Entity bị ảnh hưởng** (ID, mã tham chiếu, thời gian).
+    2. **Cặp trường mâu thuẫn**: Chỉ rõ giá trị của trường $A$ xung đột với trường $B$ (Ví dụ: mã địa bàn không khớp tên địa bàn, trạng thái vi phạm xung đột giữa các bước, thông tin người dùng xung đột).
+    3. **Phân tích rủi ro / Nghiệp vụ**: Giải thích vì sao dữ liệu này xung đột (ví dụ: dữ liệu do module AI map sai khi lưu DB, hay do dữ liệu test của môi trường staging bị clone/mock lệch).
+  - Trong kịch bản kiểm thử: Viết assertions rõ ràng và fail có message chi tiết nếu tính toàn vẹn của dữ liệu bị phá vỡ.
+
+### 2.4 CẤM FALLBACK CHE LỖI HOẶC LÀM TEST PASS GIẢ
 - Test phải phản ánh đúng kết quả mà người dùng thực tế nhận được. Nếu API trả dữ liệu null/thiếu field, sai trạng thái, lỗi HTTP, không tìm thấy bản ghi hoặc không đồng bộ đúng, test phải fail tại assertion tương ứng và báo rõ lỗi.
 - **CẤM** dùng nhánh dự phòng để đổi sang endpoint, actor, bản ghi, dữ liệu, trạng thái hoặc expected value khác sau khi luồng chính thất bại, nhằm giữ test xanh. Ví dụ: API tra cứu theo mã không có dữ liệu thì chuyển sang endpoint khác rồi coi như đạt; không thấy bản ghi cần cập nhật thì âm thầm lấy bản ghi bất kỳ; nhận `null` thì bỏ qua bước kiểm tra.
 - **CẤM** bỏ qua assertion bằng `if (status == 200)`, `if (value != null)`, `ifPresent(...)`, `hasNonNull(...)` hoặc `catch` rồi tiếp tục khi điều kiện đó là điều test đang cần xác minh. Hãy assert status/field bắt buộc trước, sau đó mới kiểm tra giá trị. Chỉ dùng điều kiện để rẽ nhánh khi chính điều kiện đó là một phần của đặc tả test và mọi nhánh đều có assertion rõ ràng.
@@ -66,6 +87,29 @@ Quy tắc bắt buộc cho cả Kỹ sư kiểm thử và Trợ lý AI khi phát
 - Polling/eventually và retry có giới hạn được phép để chờ cùng một điều kiện nghiệp vụ cuối cùng (ví dụ đồng bộ bất đồng bộ). Hết timeout hoặc hết retry mà điều kiện chưa đạt thì test phải fail; không đổi điều kiện mong đợi hay chuyển sang kết quả dễ đạt hơn. Retry ở tầng HTTP phải tuân thủ policy an toàn của framework, không biến response lỗi thành pass.
 - **Phạm vi UI automation:** fallback giữa các selector/locator để tìm cùng một control UI có thể dùng khi selector chính không ổn định, miễn là locator thay thế cùng đại diện cho control và hành động nghiệp vụ dự kiến. Đây là fallback định vị phần tử; không được dùng để thay đổi kết quả kỳ vọng hoặc che lỗi nghiệp vụ/API phía sau thao tác UI.
 - Ví dụ đúng: `response.requireStatus(200); Assert.assertNotNull(response.value()); Assert.assertEquals(response.value().status(), expectedStatus);` Nếu endpoint hoặc dữ liệu bắt buộc không đáp ứng, để test fail và ghi nhận lỗi thay vì chuyển qua nhánh thành công giả.
+
+### 2.5 NGUYÊN TẮC DỰ ÁN MỚI & BÁO CÁO THAY ĐỔI DỮ LIỆU (NEW PROJECT EVOLUTION & DATA DRIFT REPORTING)
+- **Bối cảnh thực tế trong dự án mới**:
+  - Khi triển khai dự án kiểm thử mới, mục tiêu cốt lõi ban đầu là **ráp nối toàn bộ API để đi full luồng E2E hoàn chỉnh** theo đúng tài liệu đặc tả nghiệp vụ chuẩn (BRD/PRD).
+  - Dữ liệu trên môi trường phát triển (Dev) hoặc Staging trong giai đoạn này thường **chưa hoàn thiện, còn thiếu hoặc mang tính chất giả lập** (ví dụ: dữ liệu giả lập từ hệ thống tích hợp bên thứ ba/VMS/Camera, mã địa bàn test gán tạm thời, luồng nghiệp vụ backend đang được liên tục chỉnh sửa, fix bug hoặc cập nhật).
+  - Sau một thời gian (ví dụ 1 tuần, 1 tháng sau), dữ liệu thực tế trên môi trường có thể bị reset, làm sạch, hoặc backend đã cập nhật luồng xử lý mới (Data Drift / Flow Evolution).
+- **Nguyên tắc hành xử bắt buộc đối với Kỹ sư kiểm thử và Trợ lý AI**:
+  1. **Tuyệt đối không nắn assertion theo dữ liệu sai**: Luôn giữ assertion theo đúng Business Logic chuẩn và đặc tả HTTP RESTful chuẩn. Khi dữ liệu môi trường sai, bài test phải fail để phản ánh đúng thực tế.
+  2. **Khi Test Case FAIL do Assertion — CẤM tự ý sửa assertion để ép xanh**:
+     - ❌ **NGHIÊM CẤM**: Tự ý sửa expected value, nới lỏng assertion hoặc bỏ qua trường dữ liệu fail chỉ để bài test pass ảo.
+     - ✅ **BẮT BUỘC PHẢI BÁO CÁO NGAY CHO USER**: Nêu rõ test case bị fail, giá trị mong đợi (Expected) theo nghiệp vụ chuẩn, giá trị thực tế nhận được từ API (Actual), và yêu cầu User kiểm tra lại môi trường vì tại thời điểm kiểm thử, dữ liệu hoặc luồng nghiệp vụ có thể đã được backend cập nhật hoặc thay đổi.
+  3. **Tách biệt giữa Lỗi Hệ Thống (Bug) và Thay Đổi Yêu Cầu (Requirement Drift)**:
+     - Failure từ assertion là bằng chứng kiểm thử quan trọng giúp User nhận biết: Đây là BUG Backend cần đội phát triển sửa lại, hay là Yêu cầu nghiệp vụ mới đã thay đổi cần cập nhật lại kịch bản kiểm thử.
+
+### 2.6 PHẠM VI KIỂM THỬ TRƯỜNG DỮ LIỆU: ĐẶC TẢ BA VS HIỂN THỊ UI (FIELD ASSERTION SCOPE: BA CONTRACT VS UI PRESENTATION)
+- **Nguyên tắc cốt lõi (Tối thiểu phải luôn nhắc User)**:
+  - Khi phân tích kịch bản kiểm thử hoặc thiết kế các assertion kiểm tra cấu trúc dữ liệu của API, AI **BẮT BUỘC PHẢI LUÔN NHẮC USER NGUYÊN TẮC**:
+    1. **Trường hợp BA có define rõ ràng danh sách field dưới BE**:
+       - Chỉ khi tài liệu đặc tả (BRD/PRD/API Contract/Tech Spec) có định nghĩa rõ ràng, cụ thể các trường (fields) bắt buộc phải có dưới Backend trong payload response $ightarrow$ Lúc đó mới assert và kiểm tra kỹ lưỡng từng field để đối chiếu khớp 100% với contract backend.
+    2. **Trường hợp BA KHÔNG define chi tiết từng field BE**:
+       - Khi tài liệu đặc tả chỉ mô tả màn hình giao diện (UI/UX) mà không định nghĩa chi tiết từng field backend $ightarrow$ Phạm vi kiểm thử **BẮT BUỘC TẬP TRUNG CHECK CÁC FIELD ĐƯỢC HIỂN THỊ VỀ MẶT UI**.
+       - Mọi thông tin hiển thị trên giao diện người dùng (ví dụ: Mã định danh, Tên hiển thị, Thời gian ghi nhận, Địa điểm, Trạng thái xử lý, Người phụ trách...) bắt buộc phải có trường dữ liệu tương ứng trong API response và trả về chính xác để UI render.
+       - Tuyệt đối không tự ý suy đoán hoặc viết assertion ép buộc những trường kỹ thuật nội bộ không được BA mô tả và cũng không hiển thị trên UI.
 
 ---
 

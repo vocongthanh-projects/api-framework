@@ -23,6 +23,15 @@ stages:
   - validate
   - notify
 
+source-hygiene:
+  stage: validate
+  image: python:3.12-slim
+  timeout: 3m
+  cache: {}
+  before_script: []
+  script:
+    - python3 scripts/check_hygiene.py
+
 variables:
   MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository"
   MAVEN_CLI_OPTS: "-B -ntp -Dstyle.color=never"
