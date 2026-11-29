@@ -245,8 +245,11 @@ Mỗi client/model thuộc module và service sở hữu contract. Suite feature
   5. **Cross-System Propagation:** Kiểm chứng liên thông `A -> B -> C` hoặc phối hợp Hybrid `A [API] <-> B [UI]` khi nghiệp vụ trải dài nhiều hệ thống.
 - **Khi gặp case KHÔNG thể làm Automation (tuyệt đối không fake pass và không bỏ sót im lặng):**
   - **Cấm:** Không bypass CAPTCHA/bảo mật, không hạ assertion, không viết test giả cho qua.
-  - **Phân loại rõ nguyên nhân bị chặn:**
+  - **Phân loại rõ nguyên nhân bị chặn (Category + Severity):**
     - `MANUAL_ONLY`: CAPTCHA, sinh trắc học phần cứng, cảm biến vật lý, OTP SMS/ngân hàng thật không có test hook.
     - `NEEDS_TESTABILITY_HOOK`: Thiếu API seed/cleanup, thiếu cơ chế bypass OTP ở staging, thiếu test hook từ Dev.
     - `BLOCKED_BY_SPEC`: AC mâu thuẫn/thiếu rõ ràng, thiếu Swagger/API contract.
-  - **Báo cáo minh bạch cho QC:** Xuất tách bạch danh sách **Automated Cases** và **Manual / Blocked Cases** (kèm bước test tay + đề xuất cụ thể cho Dev/BA để tháo gỡ).
+    - **Quy tắc phân luồng xử lý (`critical` vs `non_critical`):**
+      - `critical`: Bị kẹt ngay trên **luồng happy path A–Z cốt lõi** (không auth được, thiếu API/seed cốt lõi, thiếu contract chính) → ghi vào `qa_record_gap` (`severity: 'critical'`) và **DỪNG NGAY để hỏi Human** trước khi đi tiếp.
+      - `non_critical`: Chỉ kẹt ở **nhánh phụ / edge case / partial hook** không ảnh hưởng happy path A–Z → ghi vào `qa_record_gap` (`severity: 'non_critical'`), **tiếp tục đi hết luồng automation → verify → CI/CD**, rồi báo cáo tổng hợp sau khi chạy qua Bug Triage Hub + Telegram.
+  - **Báo cáo minh bạch cho QC:** Xuất tách bạch danh sách **Automated Cases** và **Manual / Blocked Cases** (`Critical` vs `Non-Critical`, kèm bước test tay + đề xuất cụ thể cho Dev/BA để tháo gỡ).
