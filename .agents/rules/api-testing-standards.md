@@ -222,3 +222,31 @@ Mỗi client/model thuộc module và service sở hữu contract. Suite feature
 - Không hardcode credentials, secrets, tokens, domain/IP thật trong Git.
 - Cấu hình nhạy cảm nằm ở `config-local.properties` (gitignored) hoặc biến môi trường.
 - AI không tự ý thực thi các lệnh tấn công mạng/quét trực tiếp ngoài phạm vi cho phép.
+
+---
+
+## 9. LUỒNG NGHIỆP VỤ TRẢI DÀI ĐA HỆ THỐNG (CROSS-SYSTEM E2E — KHÔNG CHỈ VIẾT CRUD ĐƠN LẺ)
+- **Tư duy hành trình nghiệp vụ xuyên hệ thống:** Không chỉ dừng ở happy path CRUD trên 1 endpoint đơn lẻ. Khi nghiệp vụ đi qua nhiều phân hệ/phần mềm, bắt buộc thiết kế test trong `workflows/<workflow>/tests/`.
+- **Mẫu 1 — Chuỗi liên thông đa hệ thống qua API (`Hệ thống A -> Hệ thống B -> Hệ thống C`):**
+  - Toàn bộ hành trình tạo/điều phối ở A -> chuyển tiếp/xử lý ở B -> nhận/cập nhật trạng thái ở C -> đồng bộ ngược về A phải chạy end-to-end bằng **API workflow**, kiểm chứng chuyển trạng thái (state machine), idempotency, bounded polling (tuyệt đối không `Thread.sleep`), lan truyền lỗi và cleanup dữ liệu cuối luồng.
+- **Mẫu 2 — Phối hợp Hybrid với tầng UI (`Hệ thống A [API] <-> Hệ thống B [UI]`):**
+  - Khi bài toán cần kiểm tra giao diện ở phần mềm B dựa trên dữ liệu đổ từ phần mềm A (ví dụ cổng điều hành A đẩy dữ liệu xuống app mobile B và ngược lại): tầng API chịu trách nhiệm **seed/trigger dữ liệu chuẩn từ A** và **verify dữ liệu đồng bộ ngược về A** sau khi UI ở B thao tác, tránh dùng UI click dây chuyền mong manh qua 2 hệ thống độc lập.
+- **Thiếu ngữ cảnh nguồn dữ liệu đầu vào (Luật chống Loop & Hỏi Human):**
+  - Khi ticket AC viết ngắn gọn (ví dụ "Xử lý sự vụ / Từ chối sự vụ") mà không rõ dữ liệu sinh ra từ đâu: (1) tra mục `flows` (`seedRef`) trong `.plane-automation.json` và đọc đúng file code thật đó; (2) nếu chưa có, tìm tối đa **1 lượt** trong `workflows/` và `parent`/`relations` trên Plane; (3) nếu vẫn chưa rõ, **DỪNG NGAY và hỏi QC** (tối đa 3 câu ngắn: nguồn sinh dữ liệu/API, role tạo & xử lý, yêu cầu đồng bộ ngược). Cấm tuyệt đối loop tìm kiếm lan man hoặc tự bịa endpoint.
+
+---
+
+## 10. ĐỘ PHỦ TESTCASE & GIAO THỨC KHI GẶP CASE KHÔNG THỂ AUTOMATION
+- **5 nhóm độ phủ bắt buộc khi sinh testcase từ requirement/Plane:**
+  1. **Happy Path:** Đúng Acceptance Criteria chính.
+  2. **Validation & Boundary:** Rỗng, sai kiểu/định dạng, vượt biên độ dài, trùng lặp, chuyển trạng thái sai luồng.
+  3. **Auth & RBAC Negative:** `401`/`403`, từ chối truy cập chéo role/tenant/phân hệ.
+  4. **State Persistence & Cleanup:** Kiểm chứng Before–Action–After (kèm SQL/NoSQL nếu có) và dọn sạch bản ghi test tự tạo.
+  5. **Cross-System Propagation:** Kiểm chứng liên thông `A -> B -> C` hoặc phối hợp Hybrid `A [API] <-> B [UI]` khi nghiệp vụ trải dài nhiều hệ thống.
+- **Khi gặp case KHÔNG thể làm Automation (tuyệt đối không fake pass và không bỏ sót im lặng):**
+  - **Cấm:** Không bypass CAPTCHA/bảo mật, không hạ assertion, không viết test giả cho qua.
+  - **Phân loại rõ nguyên nhân bị chặn:**
+    - `MANUAL_ONLY`: CAPTCHA, sinh trắc học phần cứng, cảm biến vật lý, OTP SMS/ngân hàng thật không có test hook.
+    - `NEEDS_TESTABILITY_HOOK`: Thiếu API seed/cleanup, thiếu cơ chế bypass OTP ở staging, thiếu test hook từ Dev.
+    - `BLOCKED_BY_SPEC`: AC mâu thuẫn/thiếu rõ ràng, thiếu Swagger/API contract.
+  - **Báo cáo minh bạch cho QC:** Xuất tách bạch danh sách **Automated Cases** và **Manual / Blocked Cases** (kèm bước test tay + đề xuất cụ thể cho Dev/BA để tháo gỡ).
