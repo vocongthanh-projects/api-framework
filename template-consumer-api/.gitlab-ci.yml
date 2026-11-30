@@ -2,6 +2,7 @@ image: maven:3.9-eclipse-temurin-17
 
 stages:
   - compile
+  - verify
 
 api-consumer-compile:
   stage: compile
@@ -23,3 +24,55 @@ api-consumer-compile:
     - test -n "$API_FRAMEWORK_PROJECT_ID"
     - API_FRAMEWORK_VERSION="${API_FRAMEWORK_VERSION:-1.0.2-SNAPSHOT}"
     - ./mvnw --batch-mode --no-transfer-progress -DskipTests -Dapi.framework.version="$API_FRAMEWORK_VERSION" -Dapi.framework.repository.url="$CI_API_V4_URL/projects/$API_FRAMEWORK_PROJECT_ID/packages/maven" clean verify
+
+api-macmini-verify:
+  stage: verify
+  tags:
+    - macmini
+  before_script:
+    - export PATH="/opt/homebrew/bin:$PATH"
+    - mkdir -p "$HOME/.m2"
+    - |
+      cat > "$HOME/.m2/settings.xml" <<EOF
+      <settings xmlns="http://maven.apache.org/SETTINGS/1.2.0">
+        <servers>
+          <server>
+            <id>api-framework-registry</id>
+            <username>gitlab-ci-token</username>
+            <password>${CI_JOB_TOKEN}</password>
+          </server>
+        </servers>
+      </settings>
+      EOF
+  script:
+    - test -n "$API_FRAMEWORK_PROJECT_ID"
+    - API_FRAMEWORK_VERSION="${API_FRAMEWORK_VERSION:-1.0.2-SNAPSHOT}"
+    - ./mvnw --batch-mode --no-transfer-progress -Dapi.framework.version="$API_FRAMEWORK_VERSION" -Dapi.framework.repository.url="$CI_API_V4_URL/projects/$API_FRAMEWORK_PROJECT_ID/packages/maven" clean verify
+  after_script:
+    - export PATH="/opt/homebrew/bin:$PATH"
+    - BRIDGE_DIR="${QA_TRIAGE_BRIDGE_DIR:-/Users/Shared/qa-plane-bridge}"
+    - DATA_DIR="${QA_TRIAGE_DATA_DIR:-/Users/Shared/qa-triage}"
+    - |
+      if [ -f "$BRIDGE_DIR/dist/triage.js" ] && [ -d "target/surefire-reports" ]; then
+        node --input-type=module -e '
+          import { parseJunitXmlReport } from "'"$BRIDGE_DIR"'/dist/parsers/junit-xml.js";
+          import { ingestRunsIntoTriage } from "'"$BRIDGE_DIR"'/dist/triage.js";
+          const run = parseJunitXmlReport("api-suite", { type: "api", framework: "framework-api", root: ".", rules: [], verifyCmd: "", runCmd: "", reportFormat: "junit-xml", reportPath: "target/surefire-reports" }, "target/surefire-reports");
+          ingestRunsIntoTriage("'"$DATA_DIR"'/triage-store.json", "'"$DATA_DIR"'/index.html", [run], {
+            branch: process.env.CI_COMMIT_REF_NAME,
+            commitSha: process.env.CI_COMMIT_SHA,
+            pipelineUrl: process.env.CI_PIPELINE_URL
+          });
+        ' || true
+      fi
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule" || $CI_PIPELINE_SOURCE == "web" || $RUN_E2E == "true"'
+    - when: never
+  artifacts:
+    when: always
+    reports:
+      junit:
+        - "target/surefire-reports/TEST-*.xml"
+    paths:
+      - "target/surefire-reports/"
+    expire_in: 7 days
