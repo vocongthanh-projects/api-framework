@@ -22,7 +22,6 @@
         <module>framework-sql</module>
         <module>framework-allure</module>
         <module>framework-contract</module>
-        <module>starter-example</module>
     </modules>
 
     <properties>

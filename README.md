@@ -20,7 +20,6 @@ Quy tắc tổ chức source dùng chung với các framework automation khác n
 | framework-nosql | MongoDB client và query loader cho NoSQL assertions |
 | framework-allure | Listener tùy chọn đính kèm API trace vào từng kết quả Allure/TestNG |
 | framework-contract | JSON Schema validation cho response JSON và schema tham chiếu |
-| starter-example | Contract example trong reactor; không phải template cho sản phẩm mới |
 | template-consumer-api/ | Starter project độc lập để tạo repository consumer mới |
 
 Template không kế thừa Maven parent của framework. Dự án consumer khai báo các framework modules dưới dạng dependency.
@@ -69,11 +68,11 @@ Yêu cầu JDK 17. Tại root framework:
 ./mvnw clean verify
 ~~~
 
-Bộ verify chạy offline, không gọi API sản phẩm. Starter example dùng HTTP server in-process. Source pipeline chỉ kiểm tra cấu hình và compile; deploy package và compatibility consumer cũng không thực thi test.
+Bộ verify chạy offline, không gọi API sản phẩm. Source pipeline kiểm tra cấu hình, security scan và compile; deploy package tự động khi đẩy Git tag `vX.Y.Z`.
 
 ## Tạo dự án consumer mới
 
-**Khuyến nghị dùng template-consumer-api**, không copy starter-example. Các bước đầy đủ, lệnh clone/copy, config Maven, CI variables, smoke test và xử lý lỗi nằm trong [README của template](template-consumer-api/README.md).
+Dùng **`template-consumer-api`** làm khung khởi tạo chuẩn duy nhất. Các bước đầy đủ, lệnh clone/copy, config Maven, CI variables, smoke test và xử lý lỗi nằm trong [README của template](template-consumer-api/README.md).
 
 Tóm tắt:
 
