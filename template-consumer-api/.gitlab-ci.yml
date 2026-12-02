@@ -1,6 +1,12 @@
+include:
+  - project: 'qc-quality-control/framework-api'
+    ref: 'v1.2.0'
+    file: '/ci/security.gitlab-ci.yml'
+
 image: maven:3.9-eclipse-temurin-17
 
 stages:
+  - validate
   - compile
   - verify
 
@@ -22,7 +28,7 @@ api-consumer-compile:
       EOF
   script:
     - test -n "$API_FRAMEWORK_PROJECT_ID"
-    - API_FRAMEWORK_VERSION="${API_FRAMEWORK_VERSION:-1.0.2-SNAPSHOT}"
+    - API_FRAMEWORK_VERSION="${API_FRAMEWORK_VERSION:-1.2.0}"
     - ./mvnw --batch-mode --no-transfer-progress -DskipTests -Dapi.framework.version="$API_FRAMEWORK_VERSION" -Dapi.framework.repository.url="$CI_API_V4_URL/projects/$API_FRAMEWORK_PROJECT_ID/packages/maven" clean verify
 
 api-macmini-verify:
@@ -46,7 +52,7 @@ api-macmini-verify:
       EOF
   script:
     - test -n "$API_FRAMEWORK_PROJECT_ID"
-    - API_FRAMEWORK_VERSION="${API_FRAMEWORK_VERSION:-1.0.2-SNAPSHOT}"
+    - API_FRAMEWORK_VERSION="${API_FRAMEWORK_VERSION:-1.2.0}"
     - ./mvnw --batch-mode --no-transfer-progress -Dapi.framework.version="$API_FRAMEWORK_VERSION" -Dapi.framework.repository.url="$CI_API_V4_URL/projects/$API_FRAMEWORK_PROJECT_ID/packages/maven" clean verify
   after_script:
     - export PATH="/opt/homebrew/bin:$PATH"

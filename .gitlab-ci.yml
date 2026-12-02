@@ -1,3 +1,6 @@
+include:
+  - local: '/ci/security.gitlab-ci.yml'
+
 workflow:
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
@@ -55,6 +58,7 @@ maven-publish:
   timeout: 15m
   interruptible: false
   needs:
+    - secret-scan
     - source-hygiene
     - compile-framework-and-template
   script:

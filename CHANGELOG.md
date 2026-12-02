@@ -3,6 +3,17 @@
 All notable changes to `framework-api` (`vn.ots.qc.api:api-framework-parent` and modules) are documented in this file.
 Adheres to [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-02
+
+### Security
+- **Reusable Mandatory CI Secret Scanning Gate (`ci/security.gitlab-ci.yml` + `.gitleaks.toml`)**:
+  - Added blocking `secret-scan` job (`zricethezav/gitleaks:v8.24.0`, `allow_failure: false`, `--redact`) scanning MR/push commit diffs.
+  - Consumer API repositories inherit the exact versioned gate via `include: project: 'qc-quality-control/framework-api'`, `ref: 'v1.2.0'`, `file: '/ci/security.gitlab-ci.yml'`.
+  - Updated `.githooks/pre-commit` with optional early local `gitleaks` staged check.
+
+### Consumer Upgrade Notes
+- Update `<api.framework.version>1.2.0</api.framework.version>` in `pom.xml` and `ref: 'v1.2.0'` in `.gitlab-ci.yml` `include:`.
+
 ## [1.1.1] - 2026-12-02
 
 ### Added
