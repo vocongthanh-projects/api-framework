@@ -3,6 +3,16 @@
 All notable changes to `framework-api` (`vn.ots.qc.api:api-framework-parent` and modules) are documented in this file.
 Adheres to [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2026-12-02
+
+### Added
+- `template-consumer-api` now depends on `framework-allure` so Allure results (steps + redacted exchange traces) are produced next to the existing JUnit XML.
+### Added
+- **Failure breakdown in CI notifications (`scripts/notify_telegram.py`)**: GitLab failure messages now separate root causes (security gate, source standards, build/dependency, test-environment config, test cases, runner/target infra) per job, including downstream child pipelines, plus test totals and links to the GitLab Test report and job artifacts. Best-effort: any API error falls back to the plain message.
+
+### Consumer Upgrade Notes
+- Bump `api.framework.version` to `1.3.0`, add `framework-allure` (test scope), and generate the HTML report with `npx allure@3 generate allure-results --output allure-report`.
+
 ## [1.2.0] - 2026-12-02
 
 ### Security

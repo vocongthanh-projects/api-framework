@@ -108,25 +108,25 @@ Nếu dự án đã có Maven structure riêng, có thể khai báo project-scop
     <dependency>
         <groupId>vn.ots.qc.api</groupId>
         <artifactId>framework-core</artifactId>
-        <version>1.2.0</version>
+        <version>1.3.0</version>
         <scope>test</scope>
     </dependency>
     <dependency>
         <groupId>vn.ots.qc.api</groupId>
         <artifactId>framework-fixtures</artifactId>
-        <version>1.2.0</version>
+        <version>1.3.0</version>
         <scope>test</scope>
     </dependency>
     <dependency>
         <groupId>vn.ots.qc.api</groupId>
         <artifactId>framework-testng</artifactId>
-        <version>1.2.0</version>
+        <version>1.3.0</version>
         <scope>test</scope>
     </dependency>
     <dependency>
         <groupId>vn.ots.qc.api</groupId>
         <artifactId>framework-http-restassured</artifactId>
-        <version>1.2.0</version>
+        <version>1.3.0</version>
         <scope>test</scope>
     </dependency>
 </dependencies>
