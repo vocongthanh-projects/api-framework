@@ -22,7 +22,7 @@ The current project path is `qc-quality-control/framework-api` (GitLab project I
 
 ## API consumer source pipeline
 
-The `api-ag270` compile job requires `API_FRAMEWORK_PROJECT_ID` so Maven can resolve the framework through the project package registry. Cross-project package access uses GitLab job-token permissions/allowlist; do not add a broad PAT just for dependency resolution.
+The `api-consumer` compile job requires `API_FRAMEWORK_PROJECT_ID` so Maven can resolve the framework through the project package registry. Cross-project package access uses GitLab job-token permissions/allowlist; do not add a broad PAT just for dependency resolution.
 
 The root CI runs `clean verify -DskipTests`. This compiles consumer test sources and resolves dependencies without executing TestNG. Product service URLs and test credentials are not required by this pipeline.
 

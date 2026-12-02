@@ -109,25 +109,25 @@ Nếu dự án đã có Maven structure riêng, có thể khai báo project-scop
     <dependency>
         <groupId>vn.ots.qc.api</groupId>
         <artifactId>framework-core</artifactId>
-        <version>1.0.2-SNAPSHOT</version>
+        <version>1.1.0</version>
         <scope>test</scope>
     </dependency>
     <dependency>
         <groupId>vn.ots.qc.api</groupId>
         <artifactId>framework-fixtures</artifactId>
-        <version>1.0.2-SNAPSHOT</version>
+        <version>1.1.0</version>
         <scope>test</scope>
     </dependency>
     <dependency>
         <groupId>vn.ots.qc.api</groupId>
         <artifactId>framework-testng</artifactId>
-        <version>1.0.2-SNAPSHOT</version>
+        <version>1.1.0</version>
         <scope>test</scope>
     </dependency>
     <dependency>
         <groupId>vn.ots.qc.api</groupId>
         <artifactId>framework-http-restassured</artifactId>
-        <version>1.0.2-SNAPSHOT</version>
+        <version>1.1.0</version>
         <scope>test</scope>
     </dependency>
 </dependencies>
@@ -151,7 +151,7 @@ Có thể truyền repository URL khi build nếu consumer POM dùng profile c�
 
 ~~~bash
 ./mvnw -U \
-  -Dapi.framework.version=1.0.2-SNAPSHOT \
+  -Dapi.framework.version=1.1.0 \
   -Dapi.framework.repository.url="https://<GITLAB_HOST>/api/v4/projects/<PROJECT_ID>/packages/maven" \
   clean verify
 ~~~
@@ -185,7 +185,7 @@ Xem [configuration](docs/configuration.md), [architecture](docs/architecture.md)
 
 ## Versioning và release
 
-- Push/merge lên develop kích hoạt pipeline; snapshot hiện trong source là 1.0.2-SNAPSHOT.
+- Push/merge lên develop kích hoạt pipeline; snapshot hiện trong source là 1.1.0.
 - Pipeline hiện tại chỉ validate/compile và chạy kiểm tra compile-only cho consumer template; nó không deploy Maven artifacts.
 - Tag Git ghi nhận source release không tự publish package. Chỉ dùng dependency version có trên Registry sau khi quy trình publish thực tế hoàn tất.
 - Snapshot là version phát triển và có thể thay đổi; release version cần được xác nhận trên Registry trước khi consumer pin vào.

@@ -15,6 +15,7 @@ import org.testng.Assert;
 import org.testng.annotations.Test;
 import vn.ots.qc.api.core.context.TestContext;
 import vn.ots.qc.api.core.trace.ExchangeTrace;
+import vn.ots.qc.api.core.trace.StepTrace;
 import vn.ots.qc.api.testng.BaseApiTest;
 
 public class AllureApiTraceListenerTest {
@@ -27,6 +28,13 @@ public class AllureApiTraceListenerTest {
     Allure.getLifecycle().startTestCase(uuid);
 
     TestContext context = new TestContext("test-id");
+    context.recordStep(
+        new StepTrace(
+            Instant.parse("2025-01-01T00:00:00Z"),
+            "step 1 — truy vấn chi tiết đơn hàng",
+            8,
+            "PASSED",
+            null));
     context.record(
         new ExchangeTrace(
             Instant.parse("2025-01-01T00:00:00Z"),
@@ -50,11 +58,15 @@ public class AllureApiTraceListenerTest {
     Allure.setLifecycle(new AllureLifecycle());
 
     Assert.assertEquals(writer.attachments.size(), 1);
+    Assert.assertEquals(writer.testResult.getSteps().size(), 1);
+    Assert.assertEquals(
+        writer.testResult.getSteps().get(0).getName(), "step 1 — truy vấn chi tiết đơn hàng");
     Assert.assertEquals(writer.testResult.getAttachments().size(), 1);
     Assert.assertEquals(writer.testResult.getAttachments().get(0).getName(), "API exchange trace");
     Assert.assertEquals(writer.testResult.getAttachments().get(0).getType(), "application/json");
     String json = writer.attachments.values().iterator().next();
     Assert.assertTrue(json.contains("/orders/1"));
+    Assert.assertTrue(json.contains("step 1 — truy vấn chi tiết đơn hàng"));
     Assert.assertTrue(json.contains("<redacted>"));
     Assert.assertFalse(json.contains("secret-token"));
   }

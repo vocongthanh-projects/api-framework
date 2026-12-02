@@ -97,6 +97,50 @@ public abstract class BaseApiTest {
     return runtime.client();
   }
 
+  protected final void step(String description, Runnable body) {
+    java.util.Objects.requireNonNull(description, "description must not be null");
+    java.util.Objects.requireNonNull(body, "body must not be null");
+    step(
+        description,
+        () -> {
+          body.run();
+          return null;
+        });
+  }
+
+  protected final <T> T step(String description, java.util.function.Supplier<T> body) {
+    java.util.Objects.requireNonNull(description, "description must not be null");
+    java.util.Objects.requireNonNull(body, "body must not be null");
+    org.testng.Reporter.log("[STEP] " + description, false);
+    java.time.Instant startedAt = java.time.Instant.now();
+    try {
+      T value = body.get();
+      recordStepTrace(startedAt, description, "PASSED", null);
+      return value;
+    } catch (Throwable error) {
+      recordStepTrace(
+          startedAt,
+          description,
+          "FAILED",
+          error.getClass().getSimpleName() + ": " + error.getMessage());
+      throw error;
+    }
+  }
+
+  private void recordStepTrace(
+      java.time.Instant startedAt, String description, String status, String error) {
+    TestContext active = TestContextHolder.getOrNull();
+    if (active != null) {
+      long elapsed =
+          Math.max(0L, java.time.Duration.between(startedAt, java.time.Instant.now()).toMillis());
+      String redactedError =
+          error == null ? null : new vn.ots.qc.api.core.security.Redactor().text(error);
+      active.recordStep(
+          new vn.ots.qc.api.core.trace.StepTrace(
+              startedAt, description, elapsed, status, redactedError));
+    }
+  }
+
   private ResourceLedger currentResources() {
     ResourceLedger current = resources.get();
     if (current == null) throw new IllegalStateException("No API test is active on this thread");

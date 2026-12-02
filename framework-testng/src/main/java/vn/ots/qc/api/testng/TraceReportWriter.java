@@ -14,6 +14,7 @@ import java.util.Map;
 import vn.ots.qc.api.core.context.TestContext;
 import vn.ots.qc.api.core.security.Redactor;
 import vn.ots.qc.api.core.trace.ExchangeTrace;
+import vn.ots.qc.api.core.trace.StepTrace;
 
 /** Temporary machine-readable trace output until a consumer-driven Allure sink is implemented. */
 final class TraceReportWriter {
@@ -43,6 +44,7 @@ final class TraceReportWriter {
           error == null
               ? null
               : redactor.text(error.getClass().getSimpleName() + ": " + error.getMessage()));
+      report.put("steps", context.steps().stream().map(this::stepEntry).toList());
       report.put("exchanges", context.traces().stream().map(this::exchange).toList());
       try (OutputStream output =
           Files.newOutputStream(
@@ -56,6 +58,16 @@ final class TraceReportWriter {
     } catch (IOException e) {
       throw new IllegalStateException("Cannot write API trace report", e);
     }
+  }
+
+  private Map<String, Object> stepEntry(StepTrace stepTrace) {
+    Map<String, Object> value = new LinkedHashMap<>();
+    value.put("timestamp", stepTrace.timestamp().toString());
+    value.put("description", stepTrace.description());
+    value.put("durationMillis", stepTrace.durationMillis());
+    value.put("status", stepTrace.status());
+    value.put("error", stepTrace.error());
+    return value;
   }
 
   private Map<String, Object> exchange(ExchangeTrace trace) {

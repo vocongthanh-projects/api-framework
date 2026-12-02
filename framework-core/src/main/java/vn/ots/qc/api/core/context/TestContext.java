@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import vn.ots.qc.api.core.auth.Actor;
 import vn.ots.qc.api.core.trace.ExchangeTrace;
+import vn.ots.qc.api.core.trace.StepTrace;
 import vn.ots.qc.api.core.trace.TraceSink;
 
 public final class TestContext implements TraceSink {
@@ -15,6 +16,7 @@ public final class TestContext implements TraceSink {
   private final Instant startedAt;
   private final Map<String, Actor> actors = new ConcurrentHashMap<>();
   private final List<ExchangeTrace> traces = Collections.synchronizedList(new ArrayList<>());
+  private final List<StepTrace> steps = Collections.synchronizedList(new ArrayList<>());
 
   public TestContext(String testId) {
     this.testId = require(testId, "testId");
@@ -57,6 +59,16 @@ public final class TestContext implements TraceSink {
   public List<ExchangeTrace> traces() {
     synchronized (traces) {
       return List.copyOf(traces);
+    }
+  }
+
+  public void recordStep(StepTrace stepTrace) {
+    steps.add(stepTrace);
+  }
+
+  public List<StepTrace> steps() {
+    synchronized (steps) {
+      return List.copyOf(steps);
     }
   }
 }
