@@ -1,0 +1,28 @@
+# Changelog
+
+All notable changes to `framework-api` (`vn.ots.qc.api:api-framework-parent` and modules) are documented in this file.
+Adheres to [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [1.1.1] - 2026-12-02
+
+### Added
+- **GitLab Maven Package Registry Publishing (`publish` stage on Git tags)**: Pushing an annotated `v*` tag to GitLab automatically deploys all `vn.ots.qc.api` Maven modules to the project's GitLab Maven Package Registry via `ci_settings.xml` and `CI_JOB_TOKEN`.
+- **`CHANGELOG.md` & SemVer Governance**: Added `CHANGELOG.md` and synchronized the shared `Semantic Versioning, CHANGELOG.md & Release Tag Notes` rule across root and `template-consumer-api`.
+
+### Fixed
+- Fixed `<distributionManagement>` repository URL interpolation in root `pom.xml` to use `${env.CI_API_V4_URL}/projects/${env.CI_PROJECT_ID}/packages/maven`.
+
+### Consumer Upgrade Notes
+- Set `<api.framework.version>1.1.1</api.framework.version>` in consumer `pom.xml` (and `API_FRAMEWORK_VERSION: "1.1.1"` in `.gitlab-ci.yml`).
+
+## [1.1.0] - 2026-12-02
+
+### Added
+- **`StepTrace` & `BaseApiTest.step()`**: Structured Vietnamese business-step trace recording integrated into `TestContext`, `TraceReportWriter`, and `AllureApiTraceListener` (nesting HTTP/SQL/NoSQL traces under Allure steps).
+- **`BoundedPoller`**: Deterministic bounded polling utility replacing `Thread.sleep` for eventual consistency and async microservice assertions.
+- **Unified AI Rules, Skills & 4-Layer Anti-Leak Guard**: Standardized English `.agents/rules/{ai-coding-standard,no-hardcode-config,api-testing-standards}.md`, `.agents/skills/*/SKILL.md` (with 6-dimension Cross-Endpoint `A <-> B` relational mapping), `.githooks`, and `scripts/check_hygiene.py`.
+
+## [1.0.2] - 2026-11-29
+
+### Added
+- Multi-module Java 17 API framework (`framework-core`, `framework-http-jdk`, `framework-http-restassured`, `framework-testng`, `framework-allure`, `framework-contract`, `framework-fixtures`, `framework-sql`, `framework-nosql`) and `template-consumer-api`.

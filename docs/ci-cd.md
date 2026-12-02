@@ -14,8 +14,8 @@ The `framework-api` GitLab project runs:
 validate/compile/install -> consumer template compile compatibility -> Telegram notification
 ```
 
-- `compile-framework-and-template` builds and installs framework modules in the job workspace with `-DskipTests`, then runs the consumer template's `clean verify`. It does not run API tests or publish Maven artifacts.
-- Package publishing and consumer compatibility triggers are not configured in this source pipeline; a Git tag alone does not publish a Maven package.
+- `compile-framework-and-template` builds and installs framework modules in the job workspace with `-DskipTests`, then runs the consumer template's `clean verify`. It does not run API tests.
+- `maven-publish` runs only on semantic version Git tags (`vX.Y.Z`) and deploys the compiled Maven modules to the project's GitLab Maven Package Registry via `ci_settings.xml` and `CI_JOB_TOKEN`.
 - `notify` reports pipeline status to Telegram. Notification failure does not change the compile result.
 
 The current project path is `qc-quality-control/framework-api` (GitLab project ID `1263`), with `develop` as the integration branch. The GitHub mirror uses `main`; verify both trees match after source changes.

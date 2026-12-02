@@ -26,6 +26,7 @@ default:
 
 stages:
   - validate
+  - publish
   - notify
 
 source-hygiene:
@@ -49,10 +50,24 @@ compile-framework-and-template:
     - cd template-consumer-api
     - ./mvnw $MAVEN_CLI_OPTS -DskipTests clean verify
 
+maven-publish:
+  stage: publish
+  timeout: 15m
+  interruptible: false
+  needs:
+    - source-hygiene
+    - compile-framework-and-template
+  script:
+    - ./mvnw $MAVEN_CLI_OPTS -DskipTests -s ci_settings.xml deploy
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+/'
+
 telegram-success:
   stage: notify
   image: python:3.12-slim
   timeout: 2m
+  cache: {}
+  before_script: []
   when: on_success
   variables:
     TELEGRAM_CHAT_ID: "$TELEGRAM_CHAT_GITLAB_OTS_FLI"
@@ -70,6 +85,8 @@ telegram-failure:
   stage: notify
   image: python:3.12-slim
   timeout: 2m
+  cache: {}
+  before_script: []
   when: on_failure
   variables:
     TELEGRAM_CHAT_ID: "$TELEGRAM_CHAT_GITLAB_OTS_FLI"

@@ -6,7 +6,7 @@
     <parent>
         <groupId>vn.ots.qc.api</groupId>
         <artifactId>api-framework-parent</artifactId>
-        <version>1.1.0</version>
+        <version>1.1.1</version>
     </parent>
     <artifactId>framework-contract</artifactId>
     <name>API Framework JSON Schema Contract Validation</name>
