@@ -40,6 +40,8 @@ Consumer test repositories (`api-ag270`, `ui-ag270`) share one dynamic child-pip
 - **Explicit target override (`TARGET_MODULES` / `[ci:<target>]`):** set `TARGET_MODULES` / `TARGET_PORTAL` / `CI_MODULES` (or include `[ci:gconnect]` / `[ci:gconnect,chatbox]` in the commit message) to run only matching targets even when multiple folders changed.
 - **Maven registry & internal HTTP GitLab:** `~/.m2/settings.xml` must pass `Job-Token: ${CI_JOB_TOKEN}` via `<configuration><httpHeaders>` on `api-framework-registry` (not `<username>gitlab-ci-token</username>`), and override `maven-default-http-blocker` when the internal GitLab instance uses `http://`.
 - **Environment hydration & anti-collision:** materialize `config-local.properties` from protected GitLab File variable `CONFIG_LOCAL_PROPERTIES` in `before_script` (and remove it in `after_script`). Shared-target jobs use `resource_group: gconnect-dev` plus a host-level `fcntl.flock` lock across API and UI repos on `macmini`, paired with staggered nightly schedules (`02:00` API, `02:30` UI `Asia/Ho_Chi_Minh`).
+- **2-tier Smoke Gate & speed:** push/MR runs `-Dgroups=smoke` (`--grep @smoke` on UI) when smoke tests exist; `schedule`, `web`, or `[ci:full]`/`CI_SUITE=full` runs full regression. Enable `interruptible: true`, auto-cancel redundant pipelines, shared `$HOME/.m2/repository`, and `-Dmaven.artifact.threads=5 -T 1C`.
+- **Known-bug separation:** tag known product issues with `@known-bug` so `notify_telegram.py` separates *New Failures* from *Known Bugs* (`🐛 X KNOWN BUG (0 NEW)`).
 
 ## Telegram result notifications
 

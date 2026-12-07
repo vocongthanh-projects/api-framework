@@ -226,6 +226,14 @@ def analyze_gitlab_pipeline() -> dict[str, object] | None:
                     portal = normalize_portal_name(j_name)
                     allure_match = re.search(r"(\S*allure-report)/:\s+found\s+\d+", trace)
                     allure_rel = f"{allure_match.group(1)}/index.html" if allure_match else None
+                    failed_cnt = int(suite.get("failed_count", 0)) + int(suite.get("error_count", 0))
+                    known_lines = {
+                        ln.strip()
+                        for ln in trace.splitlines()
+                        if ("@known-bug" in ln.lower() or "known-bug" in ln.lower())
+                        and ("›" in ln or "[ERROR]" in ln)
+                    }
+                    known_cnt = min(failed_cnt, len(known_lines)) if failed_cnt > 0 else 0
                     portal_reports.append(
                         {
                             "portal": portal,
@@ -235,7 +243,8 @@ def analyze_gitlab_pipeline() -> dict[str, object] | None:
                             "test_report_url": f"{p_web_url}/test_report" if p_web_url else "",
                             "allure_rel": allure_rel,
                             "success": int(suite.get("success_count", 0)),
-                            "failed": int(suite.get("failed_count", 0)) + int(suite.get("error_count", 0)),
+                            "failed": failed_cnt,
+                            "known_bugs": known_cnt,
                             "skipped": int(suite.get("skipped_count", 0)),
                             "total": int(suite.get("total_count", 0)),
                             "duration_s": round(float(suite.get("total_time", 0.0)), 1),
@@ -375,19 +384,32 @@ def build_gitlab_messages(ctx: dict[str, str], analysis: dict[str, object] | Non
     for rep in portal_reports:
         portal = str(rep["portal"])
         failed_cnt = int(rep["failed"])  # type: ignore[arg-type]
+        known_cnt = int(rep.get("known_bugs", 0))  # type: ignore[arg-type]
+        new_failed_cnt = max(0, failed_cnt - known_cnt)
         success_cnt = int(rep["success"])  # type: ignore[arg-type]
         skipped_cnt = int(rep["skipped"])  # type: ignore[arg-type]
         total_cnt = int(rep["total"])  # type: ignore[arg-type]
         duration_s = rep["duration_s"]
-        badge = "✅" if failed_cnt == 0 else "🧪"
-        status_text = "ALL PASSED" if failed_cnt == 0 else f"{failed_cnt} FAILED"
+        if failed_cnt == 0:
+            badge = "✅"
+            status_text = "ALL PASSED"
+        elif new_failed_cnt == 0 and known_cnt > 0:
+            badge = "🐛"
+            status_text = f"{known_cnt} KNOWN BUG (0 NEW)"
+        elif known_cnt > 0:
+            badge = "🧪"
+            status_text = f"{new_failed_cnt} NEW · {known_cnt} KNOWN"
+        else:
+            badge = "🧪"
+            status_text = f"{failed_cnt} FAILED"
 
         lines = _header_lines(
             f"{badge} <b>TEST REPORT · {html.escape(portal)}</b> (<code>{html.escape(status_text)}</code>)",
             ctx,
         )
+        known_part = f" · 🐛 {known_cnt} known" if known_cnt > 0 else ""
         lines.append(
-            f"<b>Summary:</b> ✅ {success_cnt} · ❌ {failed_cnt} · ⏭ {skipped_cnt} · total {total_cnt} ({duration_s}s)"
+            f"<b>Summary:</b> ✅ {success_cnt} · ❌ {new_failed_cnt}{known_part} · ⏭ {skipped_cnt} · total {total_cnt} ({duration_s}s)"
         )
 
         report_links: list[str] = []
