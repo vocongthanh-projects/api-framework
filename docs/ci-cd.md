@@ -32,6 +32,15 @@ The dedicated test infrastructure owns schedules/triggers, runner tags, product 
 
 For API suites that need database access, protect the connection variables and use a runner with explicit test database access. Browser/Appium suites likewise require dedicated browsers/devices and must run on their designated infrastructure. Never assume the GitLab host or an untagged shared runner has product connectivity or test devices.
 
+### Unified consumer CI/CD standard (`generate_ci.py`)
+
+Consumer test repositories (`api-ag270`, `ui-ag270`) share one dynamic child-pipeline model:
+
+- **Per-target split:** `scripts/generate_ci.py` generates one verify job per portal or workflow (`portal-gconnect-verify`, `workflow-gconnect-verify`, etc.) on `schedule`, `web`, or shared-core edits, and diff-selects only changed portals/workflows on push/MR.
+- **Explicit target override (`TARGET_MODULES` / `[ci:<target>]`):** set `TARGET_MODULES` / `TARGET_PORTAL` / `CI_MODULES` (or include `[ci:gconnect]` / `[ci:gconnect,chatbox]` in the commit message) to run only matching targets even when multiple folders changed.
+- **Maven registry & internal HTTP GitLab:** `~/.m2/settings.xml` must pass `Job-Token: ${CI_JOB_TOKEN}` via `<configuration><httpHeaders>` on `api-framework-registry` (not `<username>gitlab-ci-token</username>`), and override `maven-default-http-blocker` when the internal GitLab instance uses `http://`.
+- **Environment hydration & anti-collision:** materialize `config-local.properties` from protected GitLab File variable `CONFIG_LOCAL_PROPERTIES` in `before_script` (and remove it in `after_script`). Shared-target jobs use `resource_group: gconnect-dev` plus a host-level `fcntl.flock` lock across API and UI repos on `macmini`, paired with staggered nightly schedules (`02:00` API, `02:30` UI `Asia/Ho_Chi_Minh`).
+
 ## Telegram result notifications
 
-Configure masked `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_GITLAB_OTS_FLI`, and `TELEGRAM_THREAD_GITLAB_OTS_FLI` variables in GitLab. Success/failure jobs report source pipeline outcomes to the company topic; notification failures are allowed to fail without changing the pipeline result.
+Configure masked `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_GITLAB_OTS_FLI`, `TELEGRAM_THREAD_CI_FAILURES`, `TELEGRAM_THREAD_GITLAB_OTS_FLI`, and `GITLAB_TOKEN` (for downstream job inspection) in GitLab. Success/failure jobs report outcomes to the configured Telegram monitor; notification failures are allowed to fail without changing the pipeline result.

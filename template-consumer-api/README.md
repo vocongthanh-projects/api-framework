@@ -112,7 +112,7 @@ Template pipeline chỉ compile consumer và test sources; Maven chạy với `-
 
 Trong consumer project, mở Settings → CI/CD → Variables và đặt `API_FRAMEWORK_PROJECT_ID` bằng ID của project Framework API. Sau đó tại Framework API mở Settings → CI/CD → Job token permissions/allowlist và cho phép job token từ consumer project đọc package.
 
-Template .gitlab-ci.yml tạo Maven settings dùng server ID api-framework-registry, username gitlab-ci-token và CI_JOB_TOKEN. Không cần đưa Personal Access Token vào CI variables. Nếu job lỗi 401/403, kiểm tra allowlist và quyền package trước khi đổi POM.
+Template `.gitlab-ci.yml` / `generate_ci.py` tạo `~/.m2/settings.xml` dùng server ID `api-framework-registry` gửi HTTP header `Job-Token: ${CI_JOB_TOKEN}` (chuẩn GitLab Maven Package Registry) kèm mirror override `maven-default-http-blocker` nếu GitLab nội bộ chạy `http://`. Không cần đưa Personal Access Token vào CI variables. Nếu job lỗi `401`/`403`/`404`, kiểm tra allowlist, quyền user kích hoạt pipeline và phiên bản `<api.framework.version>` trong `pom.xml`. Có thể chỉ định chạy riêng portal/workflow qua biến `TARGET_MODULES` hoặc tag `[ci:<target>]` trong commit message.
 
 ### Local Registry access
 
