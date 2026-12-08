@@ -342,6 +342,20 @@ def _send_telegram(token: str, chat_id: str, thread_id: str, text: str) -> None:
         raise SystemExit("Telegram API rejected the notification")
 
 
+def _resolve_portal_thread(portal: str, fallback: str) -> str:
+    """Resolve optional per-portal topic via `TELEGRAM_THREAD_<PORTAL>` (product-neutral)."""
+    base = re.sub(r"^(?:ui|api|portal|workflow|mobile)[-_]+", "", portal.strip().lower())
+    underscored = re.sub(r"[^a-z0-9]+", "_", base).strip("_").upper()
+    compact = underscored.replace("_", "")
+    for key in (underscored, compact):
+        if not key:
+            continue
+        val = os.getenv(f"TELEGRAM_THREAD_{key}", "").strip()
+        if val:
+            return val
+    return fallback
+
+
 def build_gitlab_messages(ctx: dict[str, str], analysis: dict[str, object] | None) -> list[tuple[str, str]]:
     """Return list of `(thread_id, html_message)` separated into CI Failures vs Per-Portal Test Reports."""
     project_thread = (
@@ -427,7 +441,8 @@ def build_gitlab_messages(ctx: dict[str, str], analysis: dict[str, object] | Non
             )
         if report_links:
             lines.append("<b>Reports:</b> " + " · ".join(report_links))
-        messages.append((project_thread, "\n".join(lines)))
+        target_thread = _resolve_portal_thread(portal, project_thread)
+        messages.append((target_thread, "\n".join(lines)))
 
     if not messages:
         if raw_status in ("FAILED", "FAILURE"):
